@@ -31,6 +31,13 @@
 #define HAVE_CUSTOM_CA_CERT 0
 #endif
 
+#ifndef FAST_REFRESH_START_HOUR
+#define FAST_REFRESH_START_HOUR 6
+#endif
+#ifndef FAST_REFRESH_END_HOUR
+#define FAST_REFRESH_END_HOUR 22
+#endif
+
 #include "pin_config.h"
 #include "src/core/OperatingProfiles.h"
 #include "src/core/RtcState.h"
@@ -73,6 +80,13 @@ namespace {
 
 Canvas4C gCanvas;
 Jd79668Driver gDisplay;
+
+bool shouldUseFastRefresh(int64_t refUtc, bool isTimeValid) {
+    return FAST_REFRESH_ENABLED && CalendarFormatter::isWithinLocalHourWindow(
+        refUtc, TIMEZONE_POSIX, isTimeValid,
+        static_cast<uint8_t>(FAST_REFRESH_START_HOUR),
+        static_cast<uint8_t>(FAST_REFRESH_END_HOUR));
+}
 
 void buildDeviceId(char* out, size_t cap) {
     uint8_t mac[6] = {0};
@@ -390,7 +404,7 @@ void setup() {
 
                 const DiagnosticsPayload dp{
                     kFirmwareVersion,
-                    FAST_REFRESH_ENABLED ? "fast" : "standard",
+                    shouldUseFastRefresh(nowUtc, timeValid) ? "fast" : "standard",
                     BatteryEstimator::chargingToString(ChargingState::Unknown),
                     timeValid ? nowUtc : gRtc.lastMqttPublishUtcSec,
                     diagNextDisplayUtc,
@@ -547,8 +561,10 @@ void setup() {
             DashboardRenderer::render(gCanvas, vm);
 
             gRtc.lastRefreshStartMonoSec = nowMono + static_cast<int64_t>(millis() / 1000UL);
+            const bool useFastDisplay = shouldUseFastRefresh(renderUtc > 0 ? renderUtc : nowUtc, timeValid) &&
+                                        (kind != RefreshKind::Maintenance24h);
             const Jd79668Driver::RefreshResult r = gDisplay.displayFrame(
-                gCanvas.buffer(), gCanvas.bufferSize(), FAST_REFRESH_ENABLED);
+                gCanvas.buffer(), gCanvas.bufferSize(), useFastDisplay);
             gRtc.lastRefreshCompleteMonoSec = nowMono + static_cast<int64_t>(millis() / 1000UL);
             gRtc.lastRefreshDurationMs = r.totalDurationMs;
 

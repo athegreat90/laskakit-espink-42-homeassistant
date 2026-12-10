@@ -44,6 +44,17 @@ DisplayLanguage parseLanguage(const char* langCode);
 const char* weekdayName(uint8_t weekday, DisplayLanguage lang);
 const char* monthName(uint8_t month, DisplayLanguage lang);
 
+/**
+ * Returns true when utcEpochSec falls inside local [startHour, endHour) (0..23).
+ * Returns false if !timeValid or hours >= 24. Supports overnight wrap (startHour > endHour)
+ * and all-day mode (startHour == endHour).
+ */
+bool isWithinLocalHourWindow(int64_t utcEpochSec,
+                             const char* posixTz,
+                             bool timeValid,
+                             uint8_t startHour,
+                             uint8_t endHour);
+
 void formatClockTime(const CivilDateTime& dt, bool format12h, char* mainOut, size_t mainCap, char* amPmOut, size_t amPmCap);
 FormattedClockDate formatDashboardDateTime(int64_t utcEpochSec, const char* posixTz, bool format12h, DisplayLanguage lang, bool timeValid);
 void formatIso8601Utc(int64_t utcEpochSec, char* out, size_t outCap);

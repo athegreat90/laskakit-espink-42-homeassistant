@@ -89,6 +89,25 @@ static void testClockAndCalendar() {
     // Unsynchronized invalid time
     FormattedClockDate unsync = CalendarFormatter::formatDashboardDateTime(0, kMadridTz, true, DisplayLanguage::English, false);
     assert(!unsync.valid && std::string(unsync.clockMain) == "--:--");
+
+    // Local-hour fast-refresh window [06:00, 22:00) across CET (UTC+1), CEST (UTC+2), wrap-around, and invalid time
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 4, 59, 59), kMadridTz, true, 6, 22));
+    assert(CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 5, 0, 0), kMadridTz, true, 6, 22));
+    assert(CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 20, 59, 59), kMadridTz, true, 6, 22));
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 21, 0, 0), kMadridTz, true, 6, 22));
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 23, 0, 0), kMadridTz, true, 6, 22));
+
+    // Summer CEST (UTC+2): 03:59 UTC = 05:59 local, 04:00 UTC = 06:00 local, 20:00 UTC = 22:00 local
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 7, 15, 3, 59, 0), kMadridTz, true, 6, 22));
+    assert(CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 7, 15, 4, 0, 0), kMadridTz, true, 6, 22));
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 7, 15, 20, 0, 0), kMadridTz, true, 6, 22));
+
+    // Invalid time, wrap-around, all-day, and out-of-range hour
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 12, 0, 0), kMadridTz, false, 6, 22));
+    assert(CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 21, 30, 0), kMadridTz, true, 22, 6));
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 12, 0, 0), kMadridTz, true, 22, 6));
+    assert(CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 12, 0, 0), kMadridTz, true, 6, 6));
+    assert(!CalendarFormatter::isWithinLocalHourWindow(CalendarFormatter::civilToUtcEpoch(2026, 12, 10, 12, 0, 0), kMadridTz, true, 6, 24));
 }
 
 static void testPredictiveAndSafetyGate() {

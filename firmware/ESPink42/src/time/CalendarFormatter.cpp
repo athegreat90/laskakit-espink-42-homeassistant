@@ -303,4 +303,22 @@ void formatIso8601Utc(int64_t utcEpochSec, char* out, size_t outCap) {
              static_cast<unsigned>(dt.second));
 }
 
+bool isWithinLocalHourWindow(int64_t utcEpochSec,
+                             const char* posixTz,
+                             bool timeValid,
+                             uint8_t startHour,
+                             uint8_t endHour) {
+    if (!timeValid || startHour >= 24U || endHour >= 24U) {
+        return false;
+    }
+    if (startHour == endHour) {
+        return true;
+    }
+    const CivilDateTime local = utcToLocal(utcEpochSec, posixTz);
+    if (startHour < endHour) {
+        return (local.hour >= startHour && local.hour < endHour);
+    }
+    return (local.hour >= startHour || local.hour < endHour);
+}
+
 }  // namespace CalendarFormatter

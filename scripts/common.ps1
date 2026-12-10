@@ -243,6 +243,15 @@ function Test-FirmwareConfig {
         }
     }
 
+    foreach ($hourKey in @('FAST_REFRESH_START_HOUR', 'FAST_REFRESH_END_HOUR')) {
+        if ($cfg.ContainsKey($hourKey)) {
+            $hourVal = 0
+            if (-not [int]::TryParse($cfg[$hourKey], [ref]$hourVal) -or $hourVal -lt 0 -or $hourVal -gt 23) {
+                $errors.Add("$hourKey must be an integer between 0 and 23 (got '$($cfg[$hourKey])').")
+            }
+        }
+    }
+
     return [PSCustomObject]@{
         IsValid = ($errors.Count -eq 0)
         Errors  = $errors

@@ -51,6 +51,9 @@
 #define PREDICTIVE_REFRESH_ENABLED true
 // Keep false until GDEM042F52 fast-refresh (~12s) is physically validated on your panel revision
 #define FAST_REFRESH_ENABLED false
+// Local-time hour window [start, end) for fast refresh (0..23). Outside this window, standard refresh runs.
+#define FAST_REFRESH_START_HOUR 6
+#define FAST_REFRESH_END_HOUR 22
 // Always false in battery deployments; only enable if permanently USB-powered & desired
 #define CONNECTED_MODE_ENABLED false
 

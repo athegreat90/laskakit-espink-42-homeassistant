@@ -23,7 +23,7 @@
 ## Driver & Protocol Decisions
 
 - **Display driver (`Jd79668Driver`)**: Upstream `GxEPD2` (`v1.6.9`) supports `GDEY0420F51` (HX8717), NOT `GDEM042F52` (`JD79668`). Implemented native `Jd79668Driver` + 30,000-byte 2bpp `Canvas4C` (static SRAM buffer, no PSRAM deep-sleep reliance).
-- **Display safety**: `RefreshSafetyGate` enforces `180 s` post-completion rest, `300 s` conservative start-to-start default, `1.0–39.0 °C` operating gate, and compile-time disabled `REALTIME_EXPERIMENTAL`.
+- **Display safety**: `RefreshSafetyGate` enforces `180 s` post-completion rest, `300 s` conservative start-to-start default, `1.0–39.0 °C` operating gate, and compile-time disabled `REALTIME_EXPERIMENTAL`. Daytime fast refresh (`FAST_REFRESH_START_HOUR=6` to `FAST_REFRESH_END_HOUR=22` local time) automatically pairs with overnight `standard` full-waveform conditioning (`22:00–06:00` and `Maintenance24h`).
 - **Fonts**: Selected SIL-OFL `AtkinsonHyperlegible` + `BarlowCondensed-SemiBold` (1-bit thresholded `GFXfont` headers with `°` and Spanish accents `ÁÉÍÓÚÜÑáéíóúüñ`) for high 1-bit contrast across a room.
 - **MQTT QoS 1 & Custom TLS CA**: Uses native ESP-IDF `<mqtt_client.h>` awaiting `MQTT_EVENT_PUBLISHED` (`PUBACK`). Private Mosquitto CA (`192.168.68.85:8883`) verified on hardware with gitignored `firmware/ESPink42/ca_cert.h` (`MQTT_TLS_USE_CUSTOM_CA true`), rendering `MQTT OK` on the panel and registering all 24 Home Assistant Discovery entities live.
 - **SNTP & RTC Deep-Sleep Fixes**:

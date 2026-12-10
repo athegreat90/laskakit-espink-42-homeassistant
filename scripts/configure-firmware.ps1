@@ -112,6 +112,8 @@ function Render-ConfigHeader {
 #define DEFAULT_POWER_PROFILE "$(& $s 'DEFAULT_POWER_PROFILE')"
 #define PREDICTIVE_REFRESH_ENABLED $($Values['PREDICTIVE_REFRESH_ENABLED'])
 #define FAST_REFRESH_ENABLED $($Values['FAST_REFRESH_ENABLED'])
+#define FAST_REFRESH_START_HOUR $(if ($Values.ContainsKey('FAST_REFRESH_START_HOUR') -and -not [string]::IsNullOrWhiteSpace($Values['FAST_REFRESH_START_HOUR'])) { $Values['FAST_REFRESH_START_HOUR'] } else { '6' })
+#define FAST_REFRESH_END_HOUR $(if ($Values.ContainsKey('FAST_REFRESH_END_HOUR') -and -not [string]::IsNullOrWhiteSpace($Values['FAST_REFRESH_END_HOUR'])) { $Values['FAST_REFRESH_END_HOUR'] } else { '22' })
 #define CONNECTED_MODE_ENABLED $($Values['CONNECTED_MODE_ENABLED'])
 
 // --- Battery Monitoring & Calibration ---
@@ -142,7 +144,11 @@ function Show-SanitizedSummary {
     Write-Host ("NTP Servers       : {0}, {1}" -f $Values['NTP_SERVER_PRIMARY'], $Values['NTP_SERVER_SECONDARY'])
     Write-Host ("Timezone POSIX    : {0}" -f $Values['TIMEZONE_POSIX'])
     Write-Host ("Clock / Language  : 12h={0}, lang={1}" -f $Values['CLOCK_FORMAT_12H'], $Values['DISPLAY_LANGUAGE'])
-    Write-Host ("Power Profile     : {0} (predictive={1}, fast={2})" -f $Values['DEFAULT_POWER_PROFILE'], $Values['PREDICTIVE_REFRESH_ENABLED'], $Values['FAST_REFRESH_ENABLED'])
+    $fastWindow = ''
+    if ($Values['FAST_REFRESH_ENABLED'] -eq 'true' -and $Values.ContainsKey('FAST_REFRESH_START_HOUR') -and $Values.ContainsKey('FAST_REFRESH_END_HOUR')) {
+        $fastWindow = " ($($Values['FAST_REFRESH_START_HOUR']):00-$($Values['FAST_REFRESH_END_HOUR']):00)"
+    }
+    Write-Host ("Power Profile     : {0} (predictive={1}, fast={2}{3})" -f $Values['DEFAULT_POWER_PROFILE'], $Values['PREDICTIVE_REFRESH_ENABLED'], $Values['FAST_REFRESH_ENABLED'], $fastWindow)
     Write-Host ("Battery Capacity  : {0} mAh (divider={1}, gain={2}, offset={3})" -f $Values['BATTERY_CAPACITY_MAH'], $Values['BATTERY_DIVIDER_RATIO'], $Values['BATTERY_CALIBRATION_GAIN'], $Values['BATTERY_CALIBRATION_OFFSET'])
     Write-Host 'Note: Compile-time credentials are embedded in the compiled firmware binary.' -ForegroundColor Yellow
 }
