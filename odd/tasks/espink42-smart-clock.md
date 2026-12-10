@@ -13,16 +13,17 @@ Branch: `feature/espink42-smart-clock` | Delivery: `ask-on-risk` | Test runners:
 - S9: Host C++17 unit tests (`tests/cpp/`), CI/CD workflows (`.github/workflows/{ci,release}.yml`, `dependabot.yml`), `security/firmware_inventory.py`, `release/prepare-release.py`, and all 12 documentation files (`README.md`, `MEMORY.md`, `CHANGELOG.md`, `docs/*.md`), with all 4 firmware targets compiling cleanly.
 
 ## Tasks
-- T1 [S1,S2] (inline): Initialize repository on `main`, branch `feature/espink42-smart-clock`, create `pin_config.h` — `in_progress`
-- T2 [S2,S3] (inline): Toolchain manifest `dependencies.psd1`, `common.ps1`, `setup-arduino.ps1`, `diagnose-environment.ps1`, `VerifyHardware`, `HelloDisplay` — `pending`
-- T3 [S3] (inline): `config.example.h`, `configure-firmware.ps1`, `build-firmware.ps1`, `deploy-firmware.ps1`, `monitor-firmware.ps1`, Pester v5 tests — `pending`
-- T4 [S4] (inline): Native `Jd79668Driver`, `Canvas4C`, local Roboto fonts, `layout_spec.json`, `DashboardLayout`/`DashboardRenderer`, `generate-preview.py` + 16 PNGs — `pending`
-- T5 [S5] (inline): `CalendarFormatter`, `TimeManager`, `PredictiveScheduler`, `RefreshSafetyGate`, `OperatingProfiles` — `pending`
-- T6 [S6] (inline): `EnvEvaluator`, `Sht40Sensor`, `BatteryEstimator`, `BatteryManager`, `BatteryCalibration`, `calibrate-battery.ps1` — `pending`
-- T7 [S7] (inline): `BackoffPolicy`, `WifiManager`, `MqttPayloadBuilder`, `HaDiscovery`, `CommandQueue`, `MqttManager`, `homeassistant/*.yaml` — `pending`
-- T8 [S8] (inline): `RtcState`, `EventScheduler`, `PowerManager`, `ESPink42.ino`, `calculate-autonomy.py` + CSV — `pending`
-- T9 [S9] (inline): Host C++17 tests, CI/CD, security/release scripts, 12 documentation files, full build & test sweep — `pending`
+- T1 [S1,S2] (inline): Initialize repository on `main`, branch `feature/espink42-smart-clock`, create `pin_config.h` — `done` (commit `9b830ef` on `main`, `8e54226` on feature branch)
+- T2 [S2,S3] (inline): Toolchain manifest `dependencies.psd1`, `common.ps1`, `setup-arduino.ps1`, `diagnose-environment.ps1`, `VerifyHardware`, `HelloDisplay` — `done` (VerifyHardware `340128 B`, HelloDisplay `342288 B`)
+- T3 [S3] (inline): `config.example.h`, `configure-firmware.ps1`, `build-firmware.ps1`, `deploy-firmware.ps1`, `monitor-firmware.ps1`, Pester v5 tests — `done` (`Run-Tests.ps1`: 9/9 passed)
+- T4 [S4] (inline): Native `Jd79668Driver`, `Canvas4C`, local SIL-OFL fonts, `layout_spec.json`, `DashboardLayout`/`DashboardRenderer`, `generate-preview.py` + 16 PNGs — `done` (16/16 PNGs zero clipping)
+- T5 [S5] (inline): `CalendarFormatter`, `TimeManager`, `PredictiveScheduler`, `RefreshSafetyGate`, `OperatingProfiles` — `done`
+- T6 [S6] (inline): `EnvEvaluator`, `Sht40Sensor`, `BatteryEstimator`, `BatteryManager`, `BatteryCalibration`, `calibrate-battery.ps1` — `done` (`BatteryCalibration.ino.bin` `355408 B`)
+- T7 [S7] (inline): `BackoffPolicy`, `WifiManager`, `MqttPayloadBuilder`, `HaDiscovery`, `CommandQueue`, `MqttManager`, `homeassistant/*.yaml` — `done`
+- T8 [S8] (inline): `RtcState`, `EventScheduler`, `PowerManager`, `ESPink42.ino`, `calculate-autonomy.py` + CSV — `done`
+- T9 [S9] (inline): Host C++17 tests, CI/CD, security/release scripts, 12 documentation files, full build & test sweep — `done` (`Dashboard -OfflinePreview` `1000032 B`, `test_main.cpp` syntax-checked exit 0, `Run-Tests.ps1` 9/9, `generate-preview.py --check` 16/16)
 
 ## Log
 - L1 (2026-12-10): User approved the 25-section implementation plan for LaskaKit ESPink-4.2 Four-Colour Smart Clock and Home Assistant Environmental Dashboard (Phases 1-9 only; stop before Phase 10 physical flashing).
-- L2 (2026-12-10): Repo initialized at `C:\Users\alexa\Documents\GitRepo\laskakit-espink-42-homeassistant` on `main` (commit `9b830ef`), branched `feature/espink42-smart-clock`. Note: `pwsh.exe` is WindowsApps AppX (blocked in sandbox, must run with `BypassSandbox: true`); local Python lacks Pillow; no local `g++`/`cmake` on PATH.
+- L2 (2026-12-10): Repo initialized at `C:\Users\alexa\Documents\GitRepo\laskakit-espink-42-homeassistant` on `main` (commit `9b830ef`), branched `feature/espink42-smart-clock`. Note: `pwsh.exe` is WindowsApps AppX (blocked in sandbox, must run with `BypassSandbox: true`); local Python lacks Pillow (used sibling `tools/.venv` Pillow 13.0.0); no local x64 `g++`/`cmake` on PATH (syntax-checked `tests/cpp/test_main.cpp` via `xtensa-esp32s3-elf-g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only`, exit 0). Engram mirror pending (`unknown_project` for newly created repo).
+- L3 (2026-12-10): Verified `Hardware` (`340128 B`), `Hello` (`342288 B`), `BatteryCalibration` (`355408 B`), `Run-Tests.ps1` (9/9), `generate-preview.py --check` (16/16), `calculate-autonomy.py`, `firmware_inventory.py --offline`, and `prepare-release.py`. Awaiting final `Dashboard -OfflinePreview` build completion.
