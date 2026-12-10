@@ -215,6 +215,9 @@ void setup() {
 
     if (coldBoot) {
         RtcState::resetToDefaults(gRtc, nvs.profile, nvs.clockFormat12h);
+        if (nvs.lastRefreshUtcSec >= TimeManager::kValidEpochMin) {
+            gRtc.lastDisplayUpdateUtcSec = nvs.lastRefreshUtcSec;
+        }
         // Conservatively establish cooldown if NVS shows a recent refresh before an unexpected reset
         if (nvs.lastRefreshUtcSec > 0 && TimeManager::isSystemTimeValid()) {
             const int64_t ago = TimeManager::nowUtcSec() - nvs.lastRefreshUtcSec;
@@ -254,8 +257,11 @@ void setup() {
     deadlines.nextNtpMonoSec = (gRtc.lastNtpSyncUtcSec > 0 && timeValid)
                                    ? (nowMono + (static_cast<int64_t>(ntpInterval) - (nowUtc - gRtc.lastNtpSyncUtcSec)))
                                    : nowMono;
+    const int64_t predictiveLeadSec = PREDICTIVE_REFRESH_ENABLED
+                                          ? static_cast<int64_t>((gRtc.ewmaLatencyMs + 500U) / 1000U)
+                                          : 0;
     deadlines.nextDisplayMonoSec = (gRtc.nextPlannedDisplayUtcSec > 0 && timeValid)
-                                       ? (nowMono + (gRtc.nextPlannedDisplayUtcSec - nowUtc))
+                                       ? (nowMono + (gRtc.nextPlannedDisplayUtcSec - predictiveLeadSec - nowUtc))
                                        : nowMono;
     deadlines.nextRetryMonoSec = gRtc.nextNetRetryMonoSec;
     const uint32_t verHash = simpleHash(kFirmwareVersion);
@@ -372,12 +378,22 @@ void setup() {
                     timeValid ? nowUtc : 0,
                     gRtc.lastMeasurementUtcSec, gRtc.lastDisplayUpdateUtcSec, gRtc.lastNtpSyncUtcSec
                 };
+                int64_t diagNextDisplayUtc = gRtc.nextPlannedDisplayUtcSec;
+                if (timeValid && diagNextDisplayUtc <= nowUtc) {
+                    const RefreshStrategy previewStrat = PREDICTIVE_REFRESH_ENABLED
+                                                             ? RefreshStrategy::Predictive
+                                                             : RefreshStrategy::Conservative;
+                    const RefreshTimingPlan previewPlan = PredictiveScheduler(gRtc.ewmaLatencyMs).planNext(
+                        nowUtc, cadence.screenIntervalSec, previewStrat, gRtc.lastTempC, gRtc.hasEnv);
+                    diagNextDisplayUtc = previewPlan.targetDisplayUtcSec;
+                }
+
                 const DiagnosticsPayload dp{
                     kFirmwareVersion,
                     FAST_REFRESH_ENABLED ? "fast" : "standard",
                     BatteryEstimator::chargingToString(ChargingState::Unknown),
                     timeValid ? nowUtc : gRtc.lastMqttPublishUtcSec,
-                    gRtc.nextPlannedDisplayUtcSec,
+                    diagNextDisplayUtc,
                     static_cast<float>(gRtc.lastRefreshDurationMs) / 1000.0f,
                     gRtc.lastTimingErrorSec,
                     gRtc.pendingRefresh,
@@ -449,11 +465,20 @@ void setup() {
                             gRtc.pendingRefreshKind = static_cast<uint8_t>(RefreshKind::MqttCommand);
                             actions.runDisplay = true;
                             break;
-                        case CommandType::SyncTime:
-                            TimeManager::syncNtp(NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY, TIMEZONE_POSIX, gRtc.lastNtpSyncUtcSec);
-                            nowUtc = TimeManager::nowUtcSec();
-                            timeValid = TimeManager::isSystemTimeValid();
+                        case CommandType::SyncTime: {
+                            const NtpSyncResult cmdNtp = TimeManager::syncNtp(
+                                NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY, TIMEZONE_POSIX, gRtc.lastNtpSyncUtcSec);
+                            if (cmdNtp.ok) {
+                                nowUtc = cmdNtp.epochUtcSec;
+                                timeValid = true;
+                                gRtc.lastNtpSyncUtcSec = nowUtc;
+                                if (cmdNtp.driftMeasured) {
+                                    gRtc.measuredDriftPpm = cmdNtp.measuredDriftPpm;
+                                    gRtc.driftValid = true;
+                                }
+                            }
                             break;
+                        }
                         case CommandType::MeasureSensors:
                             actions.runSensor = true;
                             break;
@@ -548,27 +573,39 @@ void setup() {
     }
 
     // 5. Plan next wake and enter deep sleep
+    const int64_t nowEndMono = nowMono + static_cast<int64_t>(millis() / 1000UL);
+    const int64_t nowEndUtc = TimeManager::nowUtcSec();
     const RefreshTimingPlan nextPlan = pred.planNext(
-        TimeManager::nowUtcSec(), cadence.screenIntervalSec, strat, gRtc.lastTempC, gRtc.hasEnv);
+        nowEndUtc, cadence.screenIntervalSec, strat, gRtc.lastTempC, gRtc.hasEnv);
     gRtc.nextPlannedDisplayUtcSec = timeValid ? nextPlan.targetDisplayUtcSec : 0;
 
     WakeDeadlines nextDeadlines{};
     nextDeadlines.nextDisplayMonoSec = timeValid
-                                           ? (nowMono + (nextPlan.wakeToRefreshUtcSec - TimeManager::nowUtcSec()))
-                                           : (nowMono + static_cast<int64_t>(cadence.screenIntervalSec));
-    nextDeadlines.nextSensorMonoSec = nowMono + static_cast<int64_t>(cadence.sensorIntervalSec);
-    nextDeadlines.nextBatteryMonoSec = nowMono + static_cast<int64_t>(cadence.batteryIntervalSec);
-    nextDeadlines.nextMqttMonoSec = nowMono + static_cast<int64_t>(cadence.mqttIntervalSec);
-    nextDeadlines.nextNtpMonoSec = nowMono + static_cast<int64_t>(ntpInterval);
+                                           ? (nowEndMono + (nextPlan.wakeToRefreshUtcSec - nowEndUtc))
+                                           : (nowEndMono + static_cast<int64_t>(cadence.screenIntervalSec));
+    nextDeadlines.nextSensorMonoSec = (timeValid && gRtc.hasEnv && gRtc.lastMeasurementUtcSec > 0)
+                                          ? (nowEndMono + (static_cast<int64_t>(cadence.sensorIntervalSec) - (nowEndUtc - gRtc.lastMeasurementUtcSec)))
+                                          : (nowEndMono + static_cast<int64_t>(cadence.sensorIntervalSec));
+    nextDeadlines.nextBatteryMonoSec = (timeValid && gRtc.hasBattery && gRtc.lastBatteryUtcSec > 0)
+                                           ? (nowEndMono + (static_cast<int64_t>(cadence.batteryIntervalSec) - (nowEndUtc - gRtc.lastBatteryUtcSec)))
+                                           : (nowEndMono + static_cast<int64_t>(cadence.batteryIntervalSec));
+    nextDeadlines.nextMqttMonoSec = (timeValid && gRtc.lastMqttPublishUtcSec > 0)
+                                        ? (nowEndMono + (static_cast<int64_t>(cadence.mqttIntervalSec) - (nowEndUtc - gRtc.lastMqttPublishUtcSec)))
+                                        : (nowEndMono + static_cast<int64_t>(cadence.mqttIntervalSec));
+    nextDeadlines.nextNtpMonoSec = (timeValid && gRtc.lastNtpSyncUtcSec > 0)
+                                       ? (nowEndMono + (static_cast<int64_t>(ntpInterval) - (nowEndUtc - gRtc.lastNtpSyncUtcSec)))
+                                       : (nowEndMono + static_cast<int64_t>(ntpInterval));
     nextDeadlines.nextRetryMonoSec = gRtc.nextNetRetryMonoSec;
 
-    uint32_t sleepSec = EventScheduler::computeNextSleepSec(nowMono, nextDeadlines, protectiveCutoff);
+    uint32_t sleepSec = EventScheduler::computeNextSleepSec(nowEndMono, nextDeadlines, protectiveCutoff);
     if (gRtc.pendingRefresh && sleepSec > RefreshSafetyGate::kMinStartToStartSec) {
         sleepSec = RefreshSafetyGate::kMinStartToStartSec;
     }
 
+    const uint32_t safeSleepSec = (sleepSec < EventScheduler::kMinSleepSec) ? EventScheduler::kMinSleepSec : sleepSec;
+    gRtc.monotonicEpochBaseSec = nowEndMono + static_cast<int64_t>(safeSleepSec);
     RtcState::stamp(gRtc);
-    PowerManager::enterDeepSleep(sleepSec, gRtc.monotonicEpochBaseSec);
+    PowerManager::enterDeepSleep(safeSleepSec);
 }
 
 void loop() {

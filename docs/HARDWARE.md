@@ -32,7 +32,7 @@
 
 ## 3. Hardware-in-the-Loop (HIL) Validation Checklist
 
-*(Items 1–5 and 11 are physically verified; remaining items are pending live `Dashboard` deployment / PPK2 equipment.)*
+*(Items 1–5 and 11 are physically verified, along with live Dashboard custom-CA TLS MQTT + 24-entity Home Assistant Discovery; remaining HIL/PPK2 items are pending multi-day/bench measurements.)*
 
 1. **Confirm PCB revision:** **VERIFIED** — PCB silkscreen confirms `ESP32-S3-WROOM-1 MCN16R8`, `GDEM042F52`, onboard `SHT40`, `IO9 DevideRatio: 1.769`, `IO47 -> HIGH to ON 3.3V`.
 2. **Check GPIO & I2C mapping:** **VERIFIED** (`VerifyHardware`) — 16 MB flash, `GPIO47=HIGH` detects `SHT40` at `0x44`, `0x36` absent. (`PSRAM found: NO` under `PSRAM=opi`; firmware uses static internal SRAM.)

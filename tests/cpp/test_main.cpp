@@ -244,6 +244,12 @@ static void testLayoutAndMqttAndRtc() {
     assert(!RtcState::validate(rtc));  // Corrupted without re-stamp
     RtcState::stamp(rtc);
     assert(RtcState::validate(rtc));
+
+    // Updating monotonicEpochBaseSec after stamp invalidates CRC; updating before stamp keeps it valid
+    rtc.monotonicEpochBaseSec += 300;
+    assert(!RtcState::validate(rtc));
+    RtcState::stamp(rtc);
+    assert(RtcState::validate(rtc));
 }
 
 int main() {

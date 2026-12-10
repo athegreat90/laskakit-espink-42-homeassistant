@@ -38,9 +38,8 @@ void PowerManager::isolatePeripheralsBeforeSleep() {
     gpio_deep_sleep_hold_en();
 }
 
-void PowerManager::enterDeepSleep(uint32_t sleepSeconds, int64_t& monotonicBaseSec) {
+void PowerManager::enterDeepSleep(uint32_t sleepSeconds) {
     const uint32_t safeSleepSec = (sleepSeconds < 5U) ? 5U : sleepSeconds;
-    monotonicBaseSec += static_cast<int64_t>(safeSleepSec) + static_cast<int64_t>(millis() / 1000UL);
 
     isolatePeripheralsBeforeSleep();
 

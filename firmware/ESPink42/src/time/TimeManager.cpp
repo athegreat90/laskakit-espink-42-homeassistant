@@ -40,17 +40,18 @@ NtpSyncResult TimeManager::syncNtp(const char* primaryServer,
     if (secondaryServer != nullptr && secondaryServer[0] != '\0') {
         esp_sntp_setservername(1, secondaryServer);
     }
+    sntp_set_sync_status(SNTP_SYNC_STATUS_RESET);
     esp_sntp_init();
 
+    sntp_sync_status_t status = SNTP_SYNC_STATUS_RESET;
     const uint32_t startMs = millis();
-    while (sntp_get_sync_status() == SNTP_SYNC_STATUS_RESET) {
+    while ((status = sntp_get_sync_status()) == SNTP_SYNC_STATUS_RESET) {
         if ((millis() - startMs) >= timeoutMs) {
             break;
         }
         delay(50);
     }
 
-    const sntp_sync_status_t status = sntp_get_sync_status();
     esp_sntp_stop();
     applyTimezone(posixTz);
 
