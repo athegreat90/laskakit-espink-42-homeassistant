@@ -1,0 +1,97 @@
+# Configurable Home Assistant Automations for LaskaKit ESPink-4.2
+# IMPORTANT:
+# - Never auto-applied. Copy into your Home Assistant automations.yaml.
+# - Replace `notify.YOUR_NOTIFY_SERVICE` with your actual notification service
+#   (for example `notify.mobile_app_phone` or `persistent_notification.create`).
+
+- id: espink42_low_battery_alert
+  alias: "ESPink-4.2: Low Battery Warning"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.espink_4_2_smart_clock_battery_voltage
+      below: 3.60
+      for:
+        minutes: 10
+  action:
+    - service: notify.YOUR_NOTIFY_SERVICE
+      data:
+        title: "ESPink-4.2 Low Battery"
+        message: >
+          Battery voltage dropped to {{ states('sensor.espink_4_2_smart_clock_battery_voltage') }} V
+          ({{ states('sensor.espink_4_2_smart_clock_battery') }}%). Plan recharge soon.
+
+- id: espink42_critical_battery_alert
+  alias: "ESPink-4.2: Critical Battery Warning"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.espink_4_2_smart_clock_battery_voltage
+      below: 3.45
+  action:
+    - service: notify.YOUR_NOTIFY_SERVICE
+      data:
+        title: "ESPink-4.2 CRITICAL Battery"
+        message: >
+          Battery voltage is critical ({{ states('sensor.espink_4_2_smart_clock_battery_voltage') }} V).
+          Device will enter protective sleep at <= 3.35 V.
+
+- id: espink42_high_humidity_alert
+  alias: "ESPink-4.2: High Indoor Humidity"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.espink_4_2_smart_clock_humidity
+      above: 65
+      for:
+        minutes: 15
+  action:
+    - service: notify.YOUR_NOTIFY_SERVICE
+      data:
+        title: "ESPink-4.2 High Humidity"
+        message: >
+          Indoor humidity is {{ states('sensor.espink_4_2_smart_clock_humidity') }}%.
+
+- id: espink42_temperature_warning
+  alias: "ESPink-4.2: Temperature Out of Range"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.espink_4_2_smart_clock_temperature
+      above: 30
+      for:
+        minutes: 10
+    - platform: numeric_state
+      entity_id: sensor.espink_4_2_smart_clock_temperature
+      below: 15
+      for:
+        minutes: 10
+  action:
+    - service: notify.YOUR_NOTIFY_SERVICE
+      data:
+        title: "ESPink-4.2 Temperature Warning"
+        message: >
+          Indoor temperature is {{ states('sensor.espink_4_2_smart_clock_temperature') }} °C.
+
+- id: espink42_stale_telemetry_alert
+  alias: "ESPink-4.2: Stale Telemetry Watchdog"
+  mode: single
+  trigger:
+    - platform: time_pattern
+      minutes: "/15"
+  condition:
+    - condition: template
+      value_template: >
+        {% set last_pub = states('sensor.espink_4_2_smart_clock_last_mqtt_publish') %}
+        {% if last_pub in ['unknown', 'unavailable', ''] %}
+          false
+        {% else %}
+          {{ (now() - as_datetime(last_pub)).total_seconds() > 3600 }}
+        {% endif %}
+  action:
+    - service: notify.YOUR_NOTIFY_SERVICE
+      data:
+        title: "ESPink-4.2 Telemetry Stale"
+        message: >
+          No MQTT telemetry received from ESPink-4.2 for over 60 minutes.
+          Last publish: {{ states('sensor.espink_4_2_smart_clock_last_mqtt_publish') }}.

@@ -1,0 +1,63 @@
+# Lovelace Dashboard Card Example for LaskaKit ESPink-4.2
+# Copy into your Home Assistant dashboard YAML editor.
+# Replace `espink42_smart_clock` entity prefixes if your device friendly name differs.
+
+title: ESPink-4.2 Smart Clock
+views:
+  - title: Environmental Clock
+    path: espink42
+    cards:
+      - type: entities
+        title: Environment & Battery
+        show_header_toggle: false
+        entities:
+          - entity: sensor.espink_4_2_smart_clock_temperature
+            name: Indoor Temperature
+          - entity: sensor.espink_4_2_smart_clock_humidity
+            name: Indoor Humidity
+          - entity: sensor.espink_4_2_smart_clock_battery
+            name: Battery Percentage (Estimated)
+          - entity: sensor.espink_4_2_smart_clock_battery_voltage
+            name: Battery Voltage
+          - entity: sensor.espink_4_2_smart_clock_wi_fi_signal
+            name: Wi-Fi Signal
+
+      - type: entities
+        title: Remote Controls (Applied on Next Wake)
+        show_header_toggle: false
+        entities:
+          - entity: select.espink_4_2_smart_clock_power_profile
+            name: Power Profile
+          - entity: select.espink_4_2_smart_clock_clock_format
+            name: Clock Format
+          - entity: button.espink_4_2_smart_clock_refresh_display
+            name: Refresh Display
+          - entity: button.espink_4_2_smart_clock_synchronize_time
+            name: Synchronize NTP Time
+          - entity: button.espink_4_2_smart_clock_measure_sensors
+            name: Measure Sensors
+
+      - type: entities
+        title: Display & Sync Diagnostics
+        show_header_toggle: false
+        entities:
+          - entity: sensor.espink_4_2_smart_clock_last_measurement
+          - entity: sensor.espink_4_2_smart_clock_last_mqtt_publish
+          - entity: sensor.espink_4_2_smart_clock_last_ntp_sync
+          - entity: sensor.espink_4_2_smart_clock_last_display_update
+          - entity: sensor.espink_4_2_smart_clock_next_display_update
+          - entity: sensor.espink_4_2_smart_clock_refresh_duration
+          - entity: sensor.espink_4_2_smart_clock_refresh_timing_error
+          - entity: sensor.espink_4_2_smart_clock_refresh_mode
+          - entity: binary_sensor.espink_4_2_smart_clock_pending_refresh
+          - entity: binary_sensor.espink_4_2_smart_clock_battery_calibrated
+          - entity: sensor.espink_4_2_smart_clock_charging_status
+          - entity: sensor.espink_4_2_smart_clock_firmware_version
+
+      - type: history-graph
+        title: 24h Climate & Voltage History
+        hours_to_show: 24
+        entities:
+          - entity: sensor.espink_4_2_smart_clock_temperature
+          - entity: sensor.espink_4_2_smart_clock_humidity
+          - entity: sensor.espink_4_2_smart_clock_battery_voltage

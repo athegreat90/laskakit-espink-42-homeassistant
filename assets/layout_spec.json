@@ -1,0 +1,39 @@
+{
+  "width": 400,
+  "height": 300,
+  "colors": {
+    "black": [18, 18, 18],
+    "white": [250, 250, 248],
+    "yellow": [242, 201, 28],
+    "red": [196, 36, 36]
+  },
+  "fonts": {
+    "clock_digits": { "file": "BarlowCondensed-SemiBold.ttf", "size_px": 88, "gfx_header": "FontClock88.h", "gfx_symbol": "FontClock88" },
+    "clock_ampm":   { "file": "AtkinsonHyperlegible-Bold.ttf", "size_px": 24, "gfx_header": "FontBold24.h", "gfx_symbol": "FontBold24" },
+    "metric_value": { "file": "AtkinsonHyperlegible-Bold.ttf", "size_px": 28, "gfx_header": "FontBold28.h", "gfx_symbol": "FontBold28" },
+    "header_title": { "file": "AtkinsonHyperlegible-Bold.ttf", "size_px": 17, "gfx_header": "FontBold17.h", "gfx_symbol": "FontBold17" },
+    "body_regular": { "file": "AtkinsonHyperlegible-Regular.ttf", "size_px": 14, "gfx_header": "FontRegular14.h", "gfx_symbol": "FontRegular14" },
+    "label_small":  { "file": "AtkinsonHyperlegible-Bold.ttf", "size_px": 12, "gfx_header": "FontBold12.h", "gfx_symbol": "FontBold12" }
+  },
+  "regions": {
+    "top_bar":         { "x": 0,   "y": 0,   "w": 400, "h": 4 },
+    "weekday":         { "x": 10,  "y": 8,   "w": 270, "h": 22 },
+    "full_date":       { "x": 10,  "y": 32,  "w": 270, "h": 20 },
+    "battery_pill":    { "x": 292, "y": 8,   "w": 98,  "h": 22 },
+    "battery_voltage": { "x": 292, "y": 34,  "w": 98,  "h": 18 },
+    "divider_header":  { "x": 0,   "y": 56,  "w": 400, "h": 2 },
+    "clock_zone":      { "x": 8,   "y": 60,  "w": 384, "h": 122 },
+    "snapshot_badge":  { "x": 286, "y": 158, "w": 104, "h": 18 },
+    "divider_env":     { "x": 0,   "y": 184, "w": 400, "h": 2 },
+    "divider_mid":     { "x": 199, "y": 186, "w": 2,   "h": 84 },
+    "temp_banner":     { "x": 14,  "y": 190, "w": 172, "h": 18 },
+    "temp_value":      { "x": 8,   "y": 212, "w": 184, "h": 34 },
+    "temp_status":     { "x": 14,  "y": 249, "w": 172, "h": 17 },
+    "hum_banner":      { "x": 214, "y": 190, "w": 172, "h": 18 },
+    "hum_value":       { "x": 208, "y": 212, "w": 184, "h": 34 },
+    "hum_status":      { "x": 214, "y": 249, "w": 172, "h": 17 },
+    "divider_footer":  { "x": 0,   "y": 270, "w": 400, "h": 2 },
+    "footer_left":     { "x": 10,  "y": 275, "w": 176, "h": 20 },
+    "footer_right":    { "x": 190, "y": 275, "w": 200, "h": 20 }
+  }
+}
