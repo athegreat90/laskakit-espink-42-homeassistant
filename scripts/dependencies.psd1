@@ -11,7 +11,7 @@
         FlashMode = 'qio'
         PSRAM = 'opi'
         PartitionScheme = 'app3M_fat9M_16MB'
-        CDCOnBoot = 'cdc'
+        CDCOnBoot = 'default'
         USBMode = 'hwcdc'
         UploadSpeed = '921600'
     }

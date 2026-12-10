@@ -5,17 +5,18 @@
 ## Validated Toolchain & Build Decisions
 
 - **Arduino CLI `1.6.0` + `esp32:esp32@3.3.13`**: Chosen over `4.0.0` (ESP-IDF 6.1.1 breaking API changes) and PlatformIO (Arduino CLI matches `ai-watch-firmware` and is already installed locally).
-- **Verified ESP32-S3 FQBN**: `esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=160,FlashMode=qio,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,UploadSpeed=921600,USBMode=hwcdc`.
+- **Verified ESP32-S3 FQBN**: `esp32:esp32:esp32s3:CDCOnBoot=default,CPUFreq=160,FlashMode=qio,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,UploadSpeed=921600,USBMode=hwcdc`.
   - `PartitionScheme=app3M_fat9M_16MB` verified via `arduino-cli board details` (`default_16MB` does not exist in core 3.3.13).
+  - `CDCOnBoot=default` verified on physical board (`COM5`, QinHeng CH9102 `VID=0x1A86 PID=0x55D4` uses UART0 for `Serial`).
 - **Arduino CLI header isolation**: `build-firmware.ps1` uses `build.defines=-I<repo>/firmware/ESPink42 -DFW_VERSION_RAW=<ver>` because `compiler.cpp.extra_flags` is skipped during Arduino CLI library discovery. Sibling sketches include `"espink_pins.h"` to avoid shadowing from any global `Mylibrary/pin_config.h`.
 - **Host C++17 & Pester local note**: Local Windows host has `pwsh 7.7.0`, `Pester 3.4.0` (PowerShell fallback runner in `tests/powershell/Run-Tests.ps1`), and no host x64 `g++` on PATH; GitHub Actions (`ubuntu-24.04`) runs native `g++ -std=c++17` and Pester v5.
 
-## Hardware Findings & Conflicts Requiring Physical Check
+## Hardware Findings (Physically Verified 2026-12-10 on `COM5`)
 
-1. **Legacy v2.x vs v3.x README conflict**: LaskaKit's root README lists classic ESP32 pins (`23, 18, 5, 17, 16, 4`), which are invalid on ESP32-S3. Candidate v3.1 GPIOs (`MOSI=11, SCK=12, CS=10, DC=48, RST=45, BUSY=38, PWR_EN=47, SDA=42, SCL=2, BAT_ADC=9, BTN=39/40/41`) are isolated in `firmware/ESPink42/pin_config.h`.
-2. **SHT40 & Battery Divider vs MAX17048**: Some ESPink revisions place SHT40 on µŠup vs onboard, and some revisions use `MAX17048` (`0x36`) instead of the `GPIO9` divider (`1.769388`). Run `VerifyHardware` first.
-3. **USB interface observation**: Host diagnostic detected `COM5` with `VID=0x1A86 PID=0x55D4` (QinHeng CH9102 UART bridge). Confirm during Phase 10 whether `CDCOnBoot`/`USBMode` should stay `hwcdc`/`cdc` or switch to UART0.
-4. **Non-RTC buttons**: `GPIO39..41` cannot wake ESP32-S3 from deep sleep (`RTC_GPIO` is `GPIO0..21` only).
+1. **MCU & Flash/PSRAM**: `ESP32-S3 (QFN56) rev v0.2`, 16 MB quad flash, MAC `28:84:85:ba:f2:7c`, device ID `espink42_baf27c`. `esptool` reports `Embedded PSRAM 8MB (AP_3v3)`; `VerifyHardware` reported `PSRAM found: NO` under `PSRAM=opi` (`Free heap: 342416 bytes`), which is safe because all buffers use static internal SRAM.
+2. **Switched Power (`GPIO47`) & I2C (`SDA=42, SCL=2`)**: Verified `GPIO47=LOW` yields 0 I2C devices and `GPIO47=HIGH` detects **`0x44` (`SHT40`)** with **`0x36` (`MAX17048`) absent** — confirming the `GPIO9` voltage divider (`2296.2 mV` / `4.063 V` on USB).
+3. **GDEM042F52 / JD79668 Bring-Up (`HelloDisplay`)**: `BUSY` idle HIGH (`1`) / active LOW (`0`) confirmed. Standard full refresh completed cleanly with `ok=true timedOut=false busyMs=15441 totalMs=15874`.
+4. **Buttons (`GPIO39, 40, 41`)**: Idle HIGH (`1`); non-RTC GPIOs cannot wake ESP32-S3 from deep sleep (`RTC_GPIO` is `GPIO0..21` only).
 5. **No verified charger STAT pin**: Charging state is reported explicitly as `unknown` rather than guessed from voltage.
 
 ## Driver & Protocol Decisions

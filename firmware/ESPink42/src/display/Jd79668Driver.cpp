@@ -95,7 +95,9 @@ bool Jd79668Driver::waitBusyIdle(uint32_t timeoutMs, uint32_t* elapsedOut) {
             if (elapsedOut) *elapsedOut = elapsed;
             return false;
         }
-        esp_task_wdt_reset();
+        if (esp_task_wdt_status(nullptr) == ESP_OK) {
+            esp_task_wdt_reset();
+        }
         delay(20);
     }
     if (elapsedOut) *elapsedOut = millis() - startMs;

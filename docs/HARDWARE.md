@@ -4,15 +4,15 @@
 
 | Subsystem | Specification | Status | Source | Required Physical Checks & Limitations |
 |---|---|---|---|---|
-| **PCB & MCU** | LaskaKit ESPink-4.2 v3.1, ESP32-S3-N16R8 (16 MB Flash, 8 MB OPI PSRAM) | **Provisional** | LaskaKit `Version.md` | Inspect silkscreen (`v3.1` vs `v3.0`); confirm flash & PSRAM via `VerifyHardware`. |
-| **Display Panel** | Good Display `GDEM042F52`, 4.2", 400×300, 4-colour (B/W/Y/R) | **Verified** | Good Display #564 | 0–40 °C operating range; no sub-zero refresh; no partial refresh; ~20 s std / ~12 s fast (25 °C). |
-| **Display IC** | Fitipower `JD79668` (`JD79668AA`) | **Verified** | Good Display #564 | Not supported by `GxEPD2` `v1.6.9`. Verify BUSY active level and 2bpp colour codes via `HelloDisplay`. |
-| **Peripheral Power** | `GPIO47` high-side switch (active HIGH) | **Verified (v3.x)** | LaskaKit ESPink-42 | Never cut `GPIO47` while BUSY is active; isolate SPI/I2C before sleep to reach ~16 µA. |
-| **I2C / SHT40** | `SDA=GPIO42`, `SCL=GPIO2`, SHT40 (`0x44`/`0x45`) | **Provisional** | LaskaKit docs | Some boards have SHT40 onboard; others on µŠup. Verify via `VerifyHardware` I2C scan (`GPIO47=HIGH`). |
-| **Battery ADC** | `GPIO9`, candidate divider ratio `1.769388` | **Provisional** | LaskaKit v3.x docs | Some ESPink revisions use `MAX17048` (`0x36`). Verify `0x36` absence and calibrate against multimeter. |
-| **User Buttons** | `GPIO39` (UP), `GPIO40` (PUSH), `GPIO41` (DOWN) | **Verified (v3.x)** | LaskaKit docs | **Limitation:** Non-RTC GPIOs on ESP32-S3 (`RTC_GPIO` is `0..21` only) — cannot wake from deep sleep. |
+| **MCU & Flash** | ESP32-S3 (QFN56) rev v0.2, 16 MB quad flash, MAC `28:84:85:ba:f2:7c` | **Verified** | `esptool` & `VerifyHardware` | `PSRAM found: NO` under `PSRAM=opi` (`esptool` notes `Embedded PSRAM 8MB (AP_3v3)`); firmware uses static SRAM only (`Free heap: 342416 B`). |
+| **Display Panel** | Good Display `GDEM042F52`, 4.2", 400×300, 4-colour (B/W/Y/R) | **Verified** | Good Display #564 + `HelloDisplay` | 0–40 °C operating range; no sub-zero refresh; no partial refresh; ~15.9 s full refresh measured (`busyMs=15441`). |
+| **Display IC** | Fitipower `JD79668` (`JD79668AA`) | **Verified** | Good Display #564 + `HelloDisplay` | BUSY idle HIGH (`1`), active LOW (`0`) verified (`busyMs=15441`, `timedOut=false`). Visual 4-colour quadrant check pending user confirmation. |
+| **Peripheral Power** | `GPIO47` high-side switch (active HIGH) | **Verified** | `VerifyHardware` | `GPIO47=LOW` → 0 I2C devices; `GPIO47=HIGH` → `0x44` detected. |
+| **I2C / SHT40** | `SDA=GPIO42`, `SCL=GPIO2`, SHT40 at `0x44` | **Verified** | `VerifyHardware` | SHT40 responded at `0x44` when `GPIO47=HIGH`. |
+| **Battery ADC** | `GPIO9`, candidate divider ratio `1.769388` | **Verified (uncalibrated)** | `VerifyHardware` | `0x36` (`MAX17048`) absent; `GPIO9` read `2296.2 mV` (`4.063 V` on USB). Multimeter calibration pending. |
+| **User Buttons** | `GPIO39` (UP), `GPIO40` (PUSH), `GPIO41` (DOWN) | **Verified idle** | `VerifyHardware` | Idle HIGH (`1`). Non-RTC GPIOs (`RTC_GPIO` is `0..21` only) — cannot wake from deep sleep. |
 | **Charger STAT** | USB-C LiPo charger (no verified STAT GPIO) | **Unresolved** | Schematic check needed | Firmware reports charging as `unknown`. |
-| **USB Interface** | USB-C (`COM5 VID=0x1A86 PID=0x55D4` observed locally) | **Provisional** | Local host scan | Confirm whether board uses CH9102/CH340 bridge vs native ESP32-S3 CDC (`303A:1001`). |
+| **USB Interface** | USB-C via QinHeng CH9102 (`COM5`, `VID=0x1A86 PID=0x55D4`) | **Verified** | Local host + serial test | Uses UART0 (`CDCOnBoot=default`). |
 
 ## 2. GPIO Mapping (`firmware/ESPink42/pin_config.h`)
 

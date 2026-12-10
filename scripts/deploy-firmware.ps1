@@ -95,10 +95,10 @@ if ($selectedPort) {
 
 # 6-7. Build firmware before upload
 $buildScript = Join-Path $PSScriptRoot 'build-firmware.ps1'
-$buildArgs = @('-Target', $Target)
-if ($Clean) { $buildArgs += '-Clean' }
-if ($useOfflinePreviewForDryRun) { $buildArgs += '-OfflinePreview' }
-& $buildScript @buildArgs
+$buildParams = @{ Target = $Target }
+if ($Clean) { $buildParams['Clean'] = $true }
+if ($useOfflinePreviewForDryRun) { $buildParams['OfflinePreview'] = $true }
+& $buildScript @buildParams
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed for target '$Target'."
 }
