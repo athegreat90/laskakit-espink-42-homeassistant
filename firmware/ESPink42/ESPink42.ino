@@ -285,6 +285,7 @@ void setup() {
             if (bat.levelState == BatteryLevelState::Low || bat.levelState == BatteryLevelState::VeryLow) {
                 actions.runDisplay = true;
                 actions.runMqtt = true;
+                actions.runWifi = true;
             }
         }
     }
@@ -311,6 +312,7 @@ void setup() {
                 EnvEvaluator::classifyHumidity(env.humidityPct, true, static_cast<EnvBand>(gRtc.prevHumBand), envCfg));
             if (sig) {
                 actions.runMqtt = true;
+                actions.runWifi = true;
                 gRtc.pendingTelemetry = true;
             }
         } else {
@@ -345,6 +347,12 @@ void setup() {
                     nowUtc = nres.epochUtcSec;
                     timeValid = true;
                     gRtc.lastNtpSyncUtcSec = nowUtc;
+                    if (gRtc.hasBattery && gRtc.lastBatteryUtcSec < TimeManager::kValidEpochMin) {
+                        gRtc.lastBatteryUtcSec = nowUtc;
+                    }
+                    if (gRtc.hasEnv && gRtc.lastMeasurementUtcSec < TimeManager::kValidEpochMin) {
+                        gRtc.lastMeasurementUtcSec = nowUtc;
+                    }
                     if (nres.driftMeasured) {
                         gRtc.measuredDriftPpm = nres.measuredDriftPpm;
                         gRtc.driftValid = true;
