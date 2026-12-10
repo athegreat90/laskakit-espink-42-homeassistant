@@ -95,7 +95,7 @@ size_t buildEntities(const HaDiscoveryConfig& cfg, HaDiscoveryEntity* outEntitie
     }
 
     // Controls
-    char extra[256];
+    char extra[320];
     snprintf(extra, sizeof(extra), "\"cmd_t\":\"%s/refresh\",\"pl_prs\":\"PRESS\",", cmdBase);
     addEntity(cfg, outEntities, maxCount, idx, "button", "refresh", "Refresh Display", nullptr, extra);
 

@@ -27,7 +27,7 @@ jobs:
       - name: Validate VERSION, CHANGELOG, and generate SHA256SUMS
         run: python3 release/prepare-release.py
       - name: Upload release preview package (no credentials)
-        uses: actions/upload-artifact@ea165f8d65b6e75b5fd10787a7e6b7aa1b355679 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: espink42-preview-release
           path: |

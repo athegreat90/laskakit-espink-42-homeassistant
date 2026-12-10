@@ -85,8 +85,11 @@ bool CommandQueue::isDuplicateId(const char* id) const {
 
 void CommandQueue::recordId(const char* id) {
     if (!id || id[0] == '\0') return;
-    strncpy(recentIds_[nextSlot_], id, sizeof(recentIds_[nextSlot_]) - 1);
-    recentIds_[nextSlot_][sizeof(recentIds_[nextSlot_]) - 1] = '\0';
+    const size_t maxLen = sizeof(recentIds_[nextSlot_]) - 1;
+    const size_t rawLen = strlen(id);
+    const size_t n = (rawLen < maxLen) ? rawLen : maxLen;
+    memcpy(recentIds_[nextSlot_], id, n);
+    recentIds_[nextSlot_][n] = '\0';
     nextSlot_ = static_cast<uint8_t>((nextSlot_ + 1U) % kDedupRingSize);
 }
 

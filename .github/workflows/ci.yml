@@ -55,7 +55,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3948b8bc962e2a721 # v5.6.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Install Pillow
@@ -98,7 +98,7 @@ jobs:
         with:
           version: "1.6.0"
       - name: Cache Arduino cores and libraries
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e8686 # v4.2.3
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.arduino15
@@ -117,7 +117,7 @@ jobs:
       - name: Dependency inventory and OSV advisory check
         run: python3 security/firmware_inventory.py
       - name: Upload dummy offline-preview binaries (no secrets)
-        uses: actions/upload-artifact@ea165f8d65b6e75b5fd10787a7e6b7aa1b355679 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: espink42-offline-preview-binaries
           path: |
