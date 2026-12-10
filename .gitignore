@@ -1,0 +1,37 @@
+# Secrets and local configuration
+firmware/ESPink42/config.h
+firmware/ESPink42/ca_cert.h
+*.local.json
+config.local.json
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.crt
+!firmware/ESPink42/RootCA.h
+calibration_backup*.json
+calibration_backup*.csv
+
+# Build artifacts and binaries
+.build/
+.build-preview/
+build/
+*.bin
+*.elf
+*.map
+*.uf2
+*.zip
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+security-results/
+test-results/
