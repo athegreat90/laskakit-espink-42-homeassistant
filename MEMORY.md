@@ -13,11 +13,12 @@
 
 ## Hardware Findings (Physically Verified 2026-12-10 on `COM5`)
 
-1. **MCU & Flash/PSRAM**: `ESP32-S3 (QFN56) rev v0.2`, 16 MB quad flash, MAC `28:84:85:ba:f2:7c`, device ID `espink42_baf27c`. `esptool` reports `Embedded PSRAM 8MB (AP_3v3)`; `VerifyHardware` reported `PSRAM found: NO` under `PSRAM=opi` (`Free heap: 342416 bytes`), which is safe because all buffers use static internal SRAM.
-2. **Switched Power (`GPIO47`) & I2C (`SDA=42, SCL=2`)**: Verified `GPIO47=LOW` yields 0 I2C devices and `GPIO47=HIGH` detects **`0x44` (`SHT40`)** with **`0x36` (`MAX17048`) absent** — confirming the `GPIO9` voltage divider (`2296.2 mV` / `4.063 V` on USB).
-3. **GDEM042F52 / JD79668 Bring-Up (`HelloDisplay`)**: `BUSY` idle HIGH (`1`) / active LOW (`0`) confirmed. Standard full refresh completed cleanly with `ok=true timedOut=false busyMs=15441 totalMs=15874`.
-4. **Buttons (`GPIO39, 40, 41`)**: Idle HIGH (`1`); non-RTC GPIOs cannot wake ESP32-S3 from deep sleep (`RTC_GPIO` is `GPIO0..21` only).
-5. **No verified charger STAT pin**: Charging state is reported explicitly as `unknown` rather than guessed from voltage.
+1. **MCU & PCB Silkscreen**: `ESP32-S3-WROOM-1 MCN16R8` (`ESP32-S3 rev v0.2`), 16 MB quad flash, MAC `28:84:85:ba:f2:7c`, device ID `espink42_baf27c`. PCB silkscreen confirms `GDEM042F52`, onboard `SHT40`, `IO9 DevideRatio: 1.769`, `IO47 -> HIGH to ON 3.3V`, `IO39/40/41 Pressed -> LOW`. `esptool` reports `Embedded PSRAM 8MB (AP_3v3)`; `VerifyHardware` reported `PSRAM found: NO` under `PSRAM=opi` (`Free heap: 342416 bytes`), safe because all buffers use static internal SRAM.
+2. **Switched Power (`GPIO47`) & I2C (`SDA=42, SCL=2`)**: Verified `GPIO47=LOW` yields 0 I2C devices and `GPIO47=HIGH` detects **`0x44` (`SHT40`)** with **`0x36` (`MAX17048`) absent**.
+3. **GDEM042F52 / JD79668 Bring-Up (`HelloDisplay`)**: `BUSY` idle HIGH (`1`) / active LOW (`0`) confirmed; standard full refresh completed cleanly (`ok=true timedOut=false busyMs=15441 totalMs=15874`). Visually verified photo confirms upright 400×300 landscape and exact 4-colour codes (`00`=Black, `01`=White, `10`=Yellow, `11`=Red).
+4. **Resting Battery Calibration (USB-C unplugged)**: Aicevoos AS-118D `DCV = 4.069 V` vs `ADC GPIO9 = 2253.00 mV` (`RAW VBAT = 3.9864 V`, `-82.6 mV` uncalibrated error) → **`BATTERY_CALIBRATION_GAIN = 1.020713f`**, **`BATTERY_CALIBRATION_OFFSET = 0.0f`**.
+5. **Buttons (`GPIO39, 40, 41`)**: Idle HIGH (`1`), active LOW; non-RTC GPIOs cannot wake ESP32-S3 from deep sleep (`RTC_GPIO` is `GPIO0..21` only).
+6. **No verified charger STAT pin**: Charging state is reported explicitly as `unknown` rather than guessed from voltage.
 
 ## Driver & Protocol Decisions
 

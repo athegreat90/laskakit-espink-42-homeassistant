@@ -6,10 +6,10 @@
 |---|---|---|---|---|
 | **MCU & Flash** | ESP32-S3 (QFN56) rev v0.2, 16 MB quad flash, MAC `28:84:85:ba:f2:7c` | **Verified** | `esptool` & `VerifyHardware` | `PSRAM found: NO` under `PSRAM=opi` (`esptool` notes `Embedded PSRAM 8MB (AP_3v3)`); firmware uses static SRAM only (`Free heap: 342416 B`). |
 | **Display Panel** | Good Display `GDEM042F52`, 4.2", 400×300, 4-colour (B/W/Y/R) | **Verified** | Good Display #564 + `HelloDisplay` | 0–40 °C operating range; no sub-zero refresh; no partial refresh; ~15.9 s full refresh measured (`busyMs=15441`). |
-| **Display IC** | Fitipower `JD79668` (`JD79668AA`) | **Verified** | Good Display #564 + `HelloDisplay` | BUSY idle HIGH (`1`), active LOW (`0`) verified (`busyMs=15441`, `timedOut=false`). Visual 4-colour quadrant check pending user confirmation. |
-| **Peripheral Power** | `GPIO47` high-side switch (active HIGH) | **Verified** | `VerifyHardware` | `GPIO47=LOW` → 0 I2C devices; `GPIO47=HIGH` → `0x44` detected. |
-| **I2C / SHT40** | `SDA=GPIO42`, `SCL=GPIO2`, SHT40 at `0x44` | **Verified** | `VerifyHardware` | SHT40 responded at `0x44` when `GPIO47=HIGH`. |
-| **Battery ADC** | `GPIO9`, candidate divider ratio `1.769388` | **Verified (uncalibrated)** | `VerifyHardware` | `0x36` (`MAX17048`) absent; `GPIO9` read `2296.2 mV` (`4.063 V` on USB). Multimeter calibration pending. |
+| **Display IC** | Fitipower `JD79668` (`JD79668AA`) | **Verified** | Good Display #564 + `HelloDisplay` + photo | BUSY idle HIGH (`1`), active LOW (`0`) verified (`busyMs=15441`, `timedOut=false`). Visual 4-colour quadrants (`00=Black, 01=White, 10=Yellow, 11=Red`) verified on physical panel. |
+| **Peripheral Power** | `GPIO47` high-side switch (active HIGH) | **Verified** | `VerifyHardware` + PCB silkscreen | `GPIO47=LOW` → 0 I2C devices; `GPIO47=HIGH` → `0x44` detected. Silkscreen: `IO47->HIGH to ON 3.3V`. |
+| **I2C / SHT40** | `SDA=GPIO42`, `SCL=GPIO2`, onboard SHT40 at `0x44` | **Verified** | `VerifyHardware` + PCB silkscreen | Onboard SHT40 responded at `0x44` when `GPIO47=HIGH`. |
+| **Battery ADC** | `GPIO9`, divider ratio `1.769388`, 1-pt cal `gain=1.020713f` | **Verified (1-pt cal)** | `BatteryCalibration` + AS-118D DMM | `0x36` (`MAX17048`) absent. Resting USB-unplugged: AS-118D `4.069 V` vs `2253.00 mV` (`3.9864 V` raw) → `gain=1.020713f, offset=0.0f`. |
 | **User Buttons** | `GPIO39` (UP), `GPIO40` (PUSH), `GPIO41` (DOWN) | **Verified idle** | `VerifyHardware` | Idle HIGH (`1`). Non-RTC GPIOs (`RTC_GPIO` is `0..21` only) — cannot wake from deep sleep. |
 | **Charger STAT** | USB-C LiPo charger (no verified STAT GPIO) | **Unresolved** | Schematic check needed | Firmware reports charging as `unknown`. |
 | **USB Interface** | USB-C via QinHeng CH9102 (`COM5`, `VID=0x1A86 PID=0x55D4`) | **Verified** | Local host + serial test | Uses UART0 (`CDCOnBoot=default`). |
@@ -32,19 +32,19 @@
 
 ## 3. Hardware-in-the-Loop (HIL) Validation Checklist
 
-*(None of these physical tests have been executed yet. Complete and record results honestly before unattended deployment.)*
+*(Items 1–5 and 11 are physically verified; remaining items are pending live `Dashboard` deployment / PPK2 equipment.)*
 
-1. **Confirm PCB revision:** Visually inspect silkscreen for `ESPink-4.2 v3.1` and `ESP32-S3-N16R8`.
-2. **Check GPIO & I2C mapping:** Flash `Hardware` target (`deploy-firmware.ps1 -AutoDetect -Target Hardware -Monitor`); confirm flash=16 MB, PSRAM=8 MB, `SHT40` at `0x44`/`0x45` only when `GPIO47=HIGH`, and `0x36` absent.
-3. **Render all four colours:** Flash `Hello` target; visually confirm quadrants match `WHITE`, `BLACK`, `YELLOW`, `RED` labels (adjust `Color4C` codes in `Canvas4C.h` only if swapped).
-4. **Standard refresh:** Confirm full ~20 s refresh completes cleanly without ghosting or tearing.
-5. **BUSY pin handling:** Confirm serial log reports realistic `busyMs` (~15,000–25,000 ms) rather than `0 ms` or `35,000 ms` timeout.
+1. **Confirm PCB revision:** **VERIFIED** — PCB silkscreen confirms `ESP32-S3-WROOM-1 MCN16R8`, `GDEM042F52`, onboard `SHT40`, `IO9 DevideRatio: 1.769`, `IO47 -> HIGH to ON 3.3V`.
+2. **Check GPIO & I2C mapping:** **VERIFIED** (`VerifyHardware`) — 16 MB flash, `GPIO47=HIGH` detects `SHT40` at `0x44`, `0x36` absent. (`PSRAM found: NO` under `PSRAM=opi`; firmware uses static internal SRAM.)
+3. **Render all four colours:** **VERIFIED** (`HelloDisplay` photo) — `00`=Black, `01`=White, `10`=Yellow, `11`=Red rendered accurately in 400×300 upright landscape.
+4. **Standard refresh:** **VERIFIED** — crisp full refresh with zero ghosting or tearing.
+5. **BUSY pin handling:** **VERIFIED** — `busyMs=15441`, `totalMs=15874`, `timedOut=false`.
 6. **Refresh duration measurement:** Record `totalDurationMs` at ~22 °C and ~15 °C to verify predictive EWMA seed.
 7. **Verified fast refresh (optional):** Only if panel datasheet & visual inspection confirm clean colour fidelity, test `FAST_REFRESH_ENABLED true` on `Hello`/bench build and compare contrast vs standard mode.
 8. **Minimum refresh interval:** Confirm 180 s post-completion rest / 300 s cycle produces zero image retention across 20+ cycles.
 9. **Repeated-refresh image quality:** Inspect white background neutrality and yellow/red saturation after 24 hours.
 10. **Predictive timing accuracy:** Compare displayed minute change vs reference NTP clock (`refresh_timing_error` sensor in Home Assistant, target within ±3 s).
-11. **Battery voltage calibration:** Follow [docs/BATTERY_CALIBRATION.md](BATTERY_CALIBRATION.md) with USB unplugged.
+11. **Battery voltage calibration:** **VERIFIED (1-point resting)** — USB-C unplugged: Aicevoos AS-118D `4.069 V DC` vs `BatteryCalibration` `2253.00 mV` (`3.9864 V` raw) → `BATTERY_CALIBRATION_GAIN = 1.020713f`, `BATTERY_CALIBRATION_OFFSET = 0.0f`. *(Optional second point at ~3.65 V later refines offset.)*
 12. **Battery voltage sag:** Record `CAL_POST_REFRESH` delta mV and confirm resting vs refresh-loaded sag stays safe.
 13. **Deep-sleep current:** Measure with Nordic PPK2 in series with LiPo battery (target ~16–25 µA with `GPIO47=LOW` and pin isolation).
 14. **Complete wake-cycle energy:** Measure boot + SHT40 + Wi-Fi/MQTT + refresh mJ with PPK2 and feed into `scripts/calculate-autonomy.py --measurements`.
